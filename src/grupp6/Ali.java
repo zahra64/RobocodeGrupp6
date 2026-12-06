@@ -26,9 +26,15 @@ public class Ali extends TeamRobot {
     private static final int MAX_MISSES = 3;
     // Under den här kanonvärmen låser vi radarn på målet.
     private static final double RADAR_LOCK_HEAT = 0.5;
+    // En lagkamrats position används bara om vi har sett den de senaste turerna.
+    private static final long MAX_TEAMMATE_AGE = 20;
+    // Så många pixlar åt sidan räknas som "i vägen" för kulan.
+    private static final double SAFE_WIDTH = 40;
     // Äldre information än så här används inte för att räkna ut hur fienden svänger.
     private static final long MAX_TURN_INFO_AGE = 8;
 
+    // Lagkamrater vi har sett, så att vi inte skjuter när de står i vägen.
+    private final ArrayList<TeammateInfo> teammates = new ArrayList<>();
     // Alla fiender vi har sett.
     private final ArrayList<EnemyInfo> enemies = new ArrayList<>();
     // Namnet på fienden vi just nu anfaller.
@@ -66,13 +72,14 @@ public class Ali extends TeamRobot {
 
     @Override
     public void onScannedRobot(ScannedRobotEvent e) {
-        // Skjut aldrig på lagkamrater.
-        if (isTeammate(e.getName())) {
-            return;
-        }
-
         // Fiendens absoluta vinkel på planen = vår riktning + fiendens relativa vinkel.
         double enemyAngle = getHeadingRadians() + e.getBearingRadians();
+
+        // Skjut aldrig på lagkamrater. Vi sparar bara var de är.
+        if (isTeammate(e.getName())) {
+            rememberTeammate(e.getName(), enemyAngle, e.getDistance());
+            return;
+        }
 
         // Måste räknas ut innan rememberEnemy skriver över den gamla riktningen.
         double turnRate = enemyTurnRate(e);
@@ -105,7 +112,8 @@ public class Ali extends TeamRobot {
         // Skjut bara när kanonen är sval och riktad så nära att kulan träffar.
         // En robot är 36 pixlar bred, så tillåtet fel är vinkeln till halva bredden (18).
         double allowedError = Math.atan(18 / e.getDistance());
-        if (getGunHeat() == 0 && power >= 0.1 && Math.abs(getGunTurnRemainingRadians()) < allowedError) {
+        if (getGunHeat() == 0 && power >= 0.1 && Math.abs(getGunTurnRemainingRadians()) < allowedError
+                && !isTeammateInTheWay(e.getDistance())) {
             setFire(power);
         }
     }
@@ -182,6 +190,37 @@ public class Ali extends TeamRobot {
         return Math.atan2(enemyX - getX(), enemyY - getY());
     }
 
+    // Sparar var lagkamraten är på planen, eller uppdaterar om den redan finns i listan.
+    private void rememberTeammate(String name, double angle, double distance) {
+        double x = getX() + distance * Math.sin(angle);
+        double y = getY() + distance * Math.cos(angle);
+        for (TeammateInfo mate : teammates) {
+            if (mate.getName().equals(name)) {
+                mate.update(x, y, getTime());
+                return;
+            }
+        }
+        teammates.add(new TeammateInfo(name, x, y, getTime()));
+    }
+
+    // Sant om en lagkamrat står mellan oss och fienden, nära kanonens riktning.
+    private boolean isTeammateInTheWay(double enemyDistance) {
+        for (TeammateInfo mate : teammates) {
+            double distance = Math.hypot(mate.getX() - getX(), mate.getY() - getY());
+            boolean freshInfo = getTime() - mate.getLastSeen() < MAX_TEAMMATE_AGE;
+            // Lagkamrater bakom fienden eller med gammal position räknas inte.
+            if (!freshInfo || distance > enemyDistance) {
+                continue;
+            }
+            double angle = Math.atan2(mate.getX() - getX(), mate.getY() - getY());
+            double difference = Math.abs(Utils.normalRelativeAngle(angle - getGunHeadingRadians()));
+            if (difference < Math.atan(SAFE_WIDTH / distance)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     // Sparar fienden i listan, eller uppdaterar den om den redan finns.
     private void rememberEnemy(ScannedRobotEvent e) {
         EnemyInfo enemy = findEnemy(e.getName());
@@ -248,6 +287,13 @@ public class Ali extends TeamRobot {
     @Override
     public void onRobotDeath(RobotDeathEvent e) {
         enemies.remove(findEnemy(e.getName()));
+        // Är det en lagkamrat som dog tar vi bort den ur lagkamratslistan.
+        for (int i = 0; i < teammates.size(); i++) {
+            if (teammates.get(i).getName().equals(e.getName())) {
+                teammates.remove(i);
+                break;
+            }
+        }
         if (e.getName().equals(targetName)) {
             targetName = null;
         }

@@ -30,6 +30,7 @@ Vi spelar som ett lag som fokuserar på samma fiende.
 - **Skottstyrka:** `choosePower` väljer styrka efter avståndet: nära 3, mellan 2, långt bort 1. Med lite egen energi skjuter roboten svagt. Den skjuter aldrig starkare än vad som behövs för att döda fienden (`powerToKill`) och aldrig bort all egen energi.
 - **Minne:** `moveDirection`, `lastEnemyEnergy`, `timesHit`, `aimMode` och `missesInRow`. Efter fem träffar kör roboten längre sträckor.
 - **Fiendelista:** Klassen `EnemyInfo` beskriver en fiende. Roboten sparar alla fiender i en `ArrayList` och väljer den närmaste som mål.
+- **Lagkamrater i vägen:** Roboten sparar var lagkamraterna är (klassen `TeammateInfo` i en `ArrayList`). Står en lagkamrat mellan roboten och fienden skjuter den inte (`isTeammateInTheWay`).
 
 ### Utvecklingslogg för Ali
 
@@ -48,6 +49,7 @@ Roboten testades efter varje ändring mot Robocodes exempelrobotar (800 × 600, 
 | 6 | Sikte som följer fiendens sväng + byte av siktmetod, noggrannare skottvillkor, `powerToKill` | SpinBot 96 %, Crazy 96 %, MyFirstRobot 95 %, Walls 96 %, TrackFire 87 %. 50 % mot version 5 (100 rundor) |
 | 7 | Radarn snurrar medan kanonen är varm och låser före skottet | Match med sex robotar (100 rundor): 31 % och 51 vinster, version 6 fick 27 % och 35 vinster. Lag mot lag: lika (49 %) |
 | – | Test: glida längs väggen i stället för att köra mot mitten | Ingen skillnad mot version 7: 49 % en mot en och 52 % lag mot lag (200 rundor). Togs bort, eftersom koden blev längre utan att roboten blev bättre |
+| 8 | Skjuter inte när en lagkamrat står i vägen | Lag mot lag mot version 7: 52 %, 113 vinster av 200. Mot laget med version 5: 55 % (version 7 fick 49 %) |
 
 **Vad jag lärde mig**
 
