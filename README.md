@@ -21,7 +21,7 @@ Vi spelar som ett lag som fokuserar på samma fiende.
 
 ## Ali
 
-- **Radarlås:** Radarn snurrar tills den hittar en fiende och låser sig sedan på den (`lockRadarOn`).
+- **Radarlås:** Radarn snurrar tills den hittar en fiende och låser sig sedan på den (`lockRadarOn`). Med flera fiender snurrar radarn medan kanonen är varm och låser sig igen strax före skottet (`shouldLockRadar`), så att roboten ser alla fiender.
 - **Rörelse:** Roboten kör i 90 grader mot fienden. Om fiendens energi sjunker med 0,1 till 3 har den skjutit, och då byter roboten riktning (`enemyJustFired`).
 - **Väggar:** `isNearWall()` returnerar `true` om roboten är närmare än 60 pixlar från en vägg. Då kör den mot mitten (`driveToCenter`). `onHitWall` gör samma sak om den ändå krockar.
 - **Sikte:** `predictAimAngle` räknar ut var fienden kommer att vara när kulan når fram. Den räknar också med hur mycket fienden svänger per tur (`enemyTurnRate`), så den träffar robotar som kör i cirkel.
@@ -46,6 +46,7 @@ Roboten testades efter varje ändring mot Robocodes exempelrobotar (800 × 600, 
 | 5 | Byter siktmetod efter tre missar i rad | 90 % mot version 4 en mot en, 63 % lag mot lag (100 rundor). TrackFire 88 %, SpinBot 77 % |
 | – | Test: sikte som följer fiendens sväng, men utan att byta siktmetod | SpinBot 97 %, men bara 8 % mot version 5. Bytet av siktmetod behövdes |
 | 6 | Sikte som följer fiendens sväng + byte av siktmetod, noggrannare skottvillkor, `powerToKill` | SpinBot 96 %, Crazy 96 %, MyFirstRobot 95 %, Walls 96 %, TrackFire 87 %. 50 % mot version 5 (100 rundor) |
+| 7 | Radarn snurrar medan kanonen är varm och låser före skottet | Match med sex robotar (100 rundor): 31 % och 51 vinster, version 6 fick 27 % och 35 vinster. Lag mot lag: lika (49 %) |
 
 **Vad jag lärde mig**
 

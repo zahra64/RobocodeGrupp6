@@ -24,6 +24,8 @@ public class Ali extends TeamRobot {
     private static final double[] LEAD_FACTORS = {1, 0, -1};
     // Så många missar i rad innan vi byter siktmetod.
     private static final int MAX_MISSES = 3;
+    // Under den här kanonvärmen låser vi radarn på målet.
+    private static final double RADAR_LOCK_HEAT = 0.5;
     // Äldre information än så här används inte för att räkna ut hur fienden svänger.
     private static final long MAX_TURN_INFO_AGE = 8;
 
@@ -82,7 +84,12 @@ public class Ali extends TeamRobot {
             return;
         }
 
-        lockRadarOn(enemyAngle);
+        if (shouldLockRadar()) {
+            lockRadarOn(enemyAngle);
+        } else {
+            // Kanonen är varm och vi kan ändå inte skjuta: snurra radarn och se alla fiender.
+            setTurnRadarRightRadians(Double.POSITIVE_INFINITY);
+        }
 
         if (enemyJustFired(e.getEnergy())) {
             moveDirection = -moveDirection;
@@ -244,6 +251,12 @@ public class Ali extends TeamRobot {
         if (e.getName().equals(targetName)) {
             targetName = null;
         }
+    }
+
+    // Låser radarn när bara en fiende finns kvar, eller när kanonen snart är sval.
+    // Kanonen svalnar 0.1 per tur, så 0.5 betyder ungefär fem turer före skottet.
+    private boolean shouldLockRadar() {
+        return enemies.size() <= 1 || getGunHeat() < RADAR_LOCK_HEAT;
     }
 
     // Radarlås: vrider radarn mot fienden och lite förbi (gånger 2),
