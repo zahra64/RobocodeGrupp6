@@ -1,5 +1,7 @@
 package grupp6;
 
+import robocode.BulletHitEvent;
+import robocode.BulletMissedEvent;
 import robocode.HitByBulletEvent;
 import robocode.HitRobotEvent;
 import robocode.HitWallEvent;
@@ -18,6 +20,10 @@ public class Ali extends TeamRobot {
     private static final double WALL_MARGIN = 60;
     // Fiender som inte setts på så här många turer räknas som gammal information.
     private static final long MAX_INFO_AGE = 30;
+    // Tre siktmetoder: fienden fortsätter framåt (1), står still (0) eller vänder (-1).
+    private static final double[] LEAD_FACTORS = {1, 0, -1};
+    // Så många missar i rad innan vi byter siktmetod.
+    private static final int MAX_MISSES = 3;
 
     // Alla fiender vi har sett.
     private final ArrayList<EnemyInfo> enemies = new ArrayList<>();
@@ -30,6 +36,10 @@ public class Ali extends TeamRobot {
     private double lastEnemyEnergy = 100;
     // Minne: hur många gånger vi har blivit träffade.
     private int timesHit = 0;
+    // Minne: vilken siktmetod vi använder just nu (index i LEAD_FACTORS).
+    private int aimMode = 0;
+    // Minne: hur många skott i rad som har missat.
+    private int missesInRow = 0;
 
     @Override
     public void run() {
@@ -57,6 +67,9 @@ public class Ali extends TeamRobot {
             return;
         }
 
+        // Fiendens absoluta vinkel på planen = vår riktning + fiendens relativa vinkel.
+        double enemyAngle = getHeadingRadians() + e.getBearingRadians();
+
         rememberEnemy(e);
         chooseTarget();
 
@@ -64,9 +77,6 @@ public class Ali extends TeamRobot {
         if (!e.getName().equals(targetName)) {
             return;
         }
-
-        // Fiendens absoluta vinkel på planen = vår riktning + fiendens relativa vinkel.
-        double enemyAngle = getHeadingRadians() + e.getBearingRadians();
 
         lockRadarOn(enemyAngle);
 
@@ -111,7 +121,7 @@ public class Ali extends TeamRobot {
         double enemyX = getX() + e.getDistance() * Math.sin(enemyAngle);
         double enemyY = getY() + e.getDistance() * Math.cos(enemyAngle);
         double heading = e.getHeadingRadians();
-        double velocity = e.getVelocity();
+        double velocity = e.getVelocity() * LEAD_FACTORS[aimMode];
 
         // Flytta fienden ett steg i taget tills kulan hinner ikapp.
         int time = 0;
@@ -240,6 +250,22 @@ public class Ali extends TeamRobot {
         setTurnRightRadians(Utils.normalRelativeAngle(angleToCenter - getHeadingRadians()));
         setAhead(150);
         moveDirection = 1;
+    }
+
+    // Träff: siktmetoden fungerar, så vi behåller den.
+    @Override
+    public void onBulletHit(BulletHitEvent e) {
+        missesInRow = 0;
+    }
+
+    // Miss: efter tre missar i rad byter vi till nästa siktmetod.
+    @Override
+    public void onBulletMissed(BulletMissedEvent e) {
+        missesInRow++;
+        if (missesInRow >= MAX_MISSES) {
+            aimMode = (aimMode + 1) % LEAD_FACTORS.length;
+            missesInRow = 0;
+        }
     }
 
     @Override

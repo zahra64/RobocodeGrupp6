@@ -25,8 +25,9 @@ Vi spelar som ett lag som fokuserar på samma fiende.
 - **Rörelse:** Roboten kör i 90 grader mot fienden. Om fiendens energi sjunker med 0,1 till 3 har den skjutit, och då byter roboten riktning (`enemyJustFired`).
 - **Väggar:** `isNearWall()` returnerar `true` om roboten är närmare än 60 pixlar från en vägg. Då kör den mot mitten (`driveToCenter`). `onHitWall` gör samma sak om den ändå krockar.
 - **Sikte:** `predictAimAngle` räknar ut var fienden kommer att vara när kulan når fram.
+- **Byter siktmetod:** Roboten har tre siktmetoder: fienden fortsätter framåt, står still eller vänder. Efter tre missar i rad byter den till nästa metod (`onBulletMissed`). En träff nollställer räknaren (`onBulletHit`).
 - **Skottstyrka:** `choosePower` väljer styrka efter avståndet: nära 3, mellan 2, långt bort 1. Med lite egen energi skjuter roboten svagt.
-- **Minne:** `moveDirection`, `lastEnemyEnergy` och `timesHit`. Efter fem träffar kör roboten längre sträckor.
+- **Minne:** `moveDirection`, `lastEnemyEnergy`, `timesHit`, `aimMode` och `missesInRow`. Efter fem träffar kör roboten längre sträckor.
 - **Fiendelista:** Klassen `EnemyInfo` beskriver en fiende. Roboten sparar alla fiender i en `ArrayList` och väljer den närmaste som mål.
 
 ## Så här kör man
