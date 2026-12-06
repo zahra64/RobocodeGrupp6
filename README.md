@@ -30,6 +30,27 @@ Vi spelar som ett lag som fokuserar på samma fiende.
 - **Minne:** `moveDirection`, `lastEnemyEnergy`, `timesHit`, `aimMode` och `missesInRow`. Efter fem träffar kör roboten längre sträckor.
 - **Fiendelista:** Klassen `EnemyInfo` beskriver en fiende. Roboten sparar alla fiender i en `ArrayList` och väljer den närmaste som mål.
 
+### Utvecklingslogg för Ali
+
+Roboten testades efter varje ändring mot Robocodes exempelrobotar (800 × 600, 10 rundor om inget annat anges). Procenten är Alis andel av matchens poäng.
+
+| Version | Ändring | Resultat |
+|---------|---------|----------|
+| 0 | Grundrobot: kör fram och tillbaka, skjuter med styrka 1 | Walls 5 %, 0 vinster av 10 |
+| 1 | Radarlås | Walls 6 %, 0 vinster. Roboten stod still och blev träffad |
+| 2 | Rörelse i sidled, undanmanöver, `isNearWall()` | Walls 70 %, SpinBot 57 %, Tracker 54 % |
+| 3 | Förutsägande sikte, skottstyrka efter avstånd | Walls 94 %, SpinBot 91 %, Tracker 90 %, Crazy 97 %, 10 vinster av 10 mot alla |
+| 4 | `EnemyInfo`, `ArrayList`, målval, lagmeddelanden | Vann en match med sex robotar (41 %, 9 vinster av 10). Svårast en mot en: TrackFire 79 % |
+| – | Test: radarn snurrar hela tiden och roboten flyr från alla fiender | Laget fick bara 16 % mot version 4. Togs bort |
+| 5 | Byter siktmetod efter tre missar i rad | 90 % mot version 4 en mot en, 63 % lag mot lag (100 rundor). TrackFire 88 %, SpinBot 77 % |
+
+**Vad jag lärde mig**
+
+- Att se fienden räcker inte. Version 1 hade bra radar men förlorade ändå, eftersom den stod still.
+- Den största förbättringen kom från rörelsen och sedan från siktet.
+- Varje idé måste testas. Att fly från alla fiender lät bra men gjorde laget sämre.
+- En ändring kan göra roboten bättre mot en motståndare och sämre mot en annan (SpinBot gick från 92 % till 77 %).
+
 ## Så här kör man
 
 1. Installera Robocode i `C:\robocode`.
