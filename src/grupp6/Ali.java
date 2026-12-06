@@ -24,6 +24,8 @@ public class Ali extends TeamRobot {
     private static final double[] LEAD_FACTORS = {1, 0, -1};
     // Så många missar i rad innan vi byter siktmetod.
     private static final int MAX_MISSES = 3;
+    // Äldre information än så här används inte för att räkna ut hur fienden svänger.
+    private static final long MAX_TURN_INFO_AGE = 8;
 
     // Alla fiender vi har sett.
     private final ArrayList<EnemyInfo> enemies = new ArrayList<>();
@@ -70,6 +72,8 @@ public class Ali extends TeamRobot {
         // Fiendens absoluta vinkel på planen = vår riktning + fiendens relativa vinkel.
         double enemyAngle = getHeadingRadians() + e.getBearingRadians();
 
+        // Måste räknas ut innan rememberEnemy skriver över den gamla riktningen.
+        double turnRate = enemyTurnRate(e);
         rememberEnemy(e);
         chooseTarget();
 
@@ -85,21 +89,22 @@ public class Ali extends TeamRobot {
         }
         moveAround(e.getBearing());
 
-        double power = choosePower(e.getDistance());
-        double aimAngle = predictAimAngle(e, enemyAngle, power);
+        double power = choosePower(e.getDistance(), e.getEnergy());
+        double aimAngle = predictAimAngle(e, enemyAngle, power, turnRate);
 
         // Vrid kanonen kortaste vägen mot den förutsagda punkten.
         setTurnGunRightRadians(Utils.normalRelativeAngle(aimAngle - getGunHeadingRadians()));
 
-        // Skjut bara när kanonen är sval och nästan riktad rätt.
-        if (getGunHeat() == 0 && Math.abs(getGunTurnRemaining()) < 10) {
+        // Skjut bara när kanonen är sval och riktad så nära att kulan träffar.
+        // En robot är 36 pixlar bred, så tillåtet fel är vinkeln till halva bredden (18).
+        double allowedError = Math.atan(18 / e.getDistance());
+        if (getGunHeat() == 0 && power >= 0.1 && Math.abs(getGunTurnRemainingRadians()) < allowedError) {
             setFire(power);
         }
     }
 
     // Skottstyrka beror på avståndet: nära = starkt skott, långt bort = svagt men snabbt.
-    // Med lite egen energi sparar vi energi och skjuter svagt.
-    private double choosePower(double distance) {
+    private double choosePower(double distance, double enemyEnergy) {
         double power;
         if (distance < 150) {
             power = 3;
@@ -108,15 +113,48 @@ public class Ali extends TeamRobot {
         } else {
             power = 1;
         }
+        // Med lite egen energi sparar vi energi och skjuter svagt.
         if (getEnergy() < 15) {
             power = Math.min(power, 1);
         }
+        // Skjut inte starkare än vad som behövs för att döda fienden.
+        power = Math.min(power, powerToKill(enemyEnergy));
+        // Skjut aldrig bort all egen energi, då blir roboten avstängd.
+        power = Math.min(power, getEnergy() - 0.1);
         return power;
     }
 
+    // Räknar ut styrkan som precis dödar en fiende med så här mycket energi.
+    // Skada = 4 * styrka, plus 2 * (styrka - 1) om styrkan är över 1.
+    private double powerToKill(double enemyEnergy) {
+        double power;
+        if (enemyEnergy <= 4) {
+            power = enemyEnergy / 4;
+        } else {
+            power = (enemyEnergy + 2) / 6;
+        }
+        // Lite extra marginal, och aldrig under spelets minsta styrka 0.1.
+        return Math.max(0.1, power + 0.05);
+    }
+
+    // Hur mycket fienden svänger per tur (radianer), jämfört med förra gången vi såg den.
+    // Returnerar 0 om vi inte har sett fienden nyligen.
+    private double enemyTurnRate(ScannedRobotEvent e) {
+        EnemyInfo enemy = findEnemy(e.getName());
+        if (enemy == null) {
+            return 0;
+        }
+        long turnsPassed = getTime() - enemy.getLastSeen();
+        if (turnsPassed < 1 || turnsPassed > MAX_TURN_INFO_AGE) {
+            return 0;
+        }
+        return Utils.normalRelativeAngle(e.getHeadingRadians() - enemy.getHeading()) / turnsPassed;
+    }
+
     // Förutsäger var fienden kommer att vara när kulan når fram,
-    // om fienden fortsätter rakt fram i samma fart.
-    private double predictAimAngle(ScannedRobotEvent e, double enemyAngle, double power) {
+    // om fienden fortsätter i samma fart och svänger lika mycket varje tur.
+    // Svänger fienden inte (turnRate = 0) blir det en rak linje.
+    private double predictAimAngle(ScannedRobotEvent e, double enemyAngle, double power, double turnRate) {
         double bulletSpeed = 20 - 3 * power;
         double enemyX = getX() + e.getDistance() * Math.sin(enemyAngle);
         double enemyY = getY() + e.getDistance() * Math.cos(enemyAngle);
@@ -129,6 +167,7 @@ public class Ali extends TeamRobot {
             time++;
             enemyX += Math.sin(heading) * velocity;
             enemyY += Math.cos(heading) * velocity;
+            heading += turnRate;
             // Fienden kan inte åka genom väggen.
             enemyX = Math.max(18, Math.min(getBattleFieldWidth() - 18, enemyX));
             enemyY = Math.max(18, Math.min(getBattleFieldHeight() - 18, enemyY));
@@ -140,9 +179,9 @@ public class Ali extends TeamRobot {
     private void rememberEnemy(ScannedRobotEvent e) {
         EnemyInfo enemy = findEnemy(e.getName());
         if (enemy == null) {
-            enemies.add(new EnemyInfo(e.getName(), e.getEnergy(), e.getDistance(), getTime()));
+            enemies.add(new EnemyInfo(e.getName(), e.getEnergy(), e.getDistance(), e.getHeadingRadians(), getTime()));
         } else {
-            enemy.update(e.getEnergy(), e.getDistance(), getTime());
+            enemy.update(e.getEnergy(), e.getDistance(), e.getHeadingRadians(), getTime());
         }
     }
 

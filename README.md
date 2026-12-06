@@ -24,9 +24,10 @@ Vi spelar som ett lag som fokuserar på samma fiende.
 - **Radarlås:** Radarn snurrar tills den hittar en fiende och låser sig sedan på den (`lockRadarOn`).
 - **Rörelse:** Roboten kör i 90 grader mot fienden. Om fiendens energi sjunker med 0,1 till 3 har den skjutit, och då byter roboten riktning (`enemyJustFired`).
 - **Väggar:** `isNearWall()` returnerar `true` om roboten är närmare än 60 pixlar från en vägg. Då kör den mot mitten (`driveToCenter`). `onHitWall` gör samma sak om den ändå krockar.
-- **Sikte:** `predictAimAngle` räknar ut var fienden kommer att vara när kulan når fram.
+- **Sikte:** `predictAimAngle` räknar ut var fienden kommer att vara när kulan når fram. Den räknar också med hur mycket fienden svänger per tur (`enemyTurnRate`), så den träffar robotar som kör i cirkel.
+- **Skjuter bara när kanonen siktar rätt:** Tillåtet fel är `atan(18 / avstånd)`, eftersom en robot är 36 pixlar bred.
 - **Byter siktmetod:** Roboten har tre siktmetoder: fienden fortsätter framåt, står still eller vänder. Efter tre missar i rad byter den till nästa metod (`onBulletMissed`). En träff nollställer räknaren (`onBulletHit`).
-- **Skottstyrka:** `choosePower` väljer styrka efter avståndet: nära 3, mellan 2, långt bort 1. Med lite egen energi skjuter roboten svagt.
+- **Skottstyrka:** `choosePower` väljer styrka efter avståndet: nära 3, mellan 2, långt bort 1. Med lite egen energi skjuter roboten svagt. Den skjuter aldrig starkare än vad som behövs för att döda fienden (`powerToKill`) och aldrig bort all egen energi.
 - **Minne:** `moveDirection`, `lastEnemyEnergy`, `timesHit`, `aimMode` och `missesInRow`. Efter fem träffar kör roboten längre sträckor.
 - **Fiendelista:** Klassen `EnemyInfo` beskriver en fiende. Roboten sparar alla fiender i en `ArrayList` och väljer den närmaste som mål.
 
@@ -43,6 +44,8 @@ Roboten testades efter varje ändring mot Robocodes exempelrobotar (800 × 600, 
 | 4 | `EnemyInfo`, `ArrayList`, målval, lagmeddelanden | Vann en match med sex robotar (41 %, 9 vinster av 10). Svårast en mot en: TrackFire 79 % |
 | – | Test: radarn snurrar hela tiden och roboten flyr från alla fiender | Laget fick bara 16 % mot version 4. Togs bort |
 | 5 | Byter siktmetod efter tre missar i rad | 90 % mot version 4 en mot en, 63 % lag mot lag (100 rundor). TrackFire 88 %, SpinBot 77 % |
+| – | Test: sikte som följer fiendens sväng, men utan att byta siktmetod | SpinBot 97 %, men bara 8 % mot version 5. Bytet av siktmetod behövdes |
+| 6 | Sikte som följer fiendens sväng + byte av siktmetod, noggrannare skottvillkor, `powerToKill` | SpinBot 96 %, Crazy 96 %, MyFirstRobot 95 %, Walls 96 %, TrackFire 87 %. 50 % mot version 5 (100 rundor) |
 
 **Vad jag lärde mig**
 
@@ -50,6 +53,7 @@ Roboten testades efter varje ändring mot Robocodes exempelrobotar (800 × 600, 
 - Den största förbättringen kom från rörelsen och sedan från siktet.
 - Varje idé måste testas. Att fly från alla fiender lät bra men gjorde laget sämre.
 - En ändring kan göra roboten bättre mot en motståndare och sämre mot en annan (SpinBot gick från 92 % till 77 %).
+- Därför testar jag mot flera olika motståndare. Version 6 utan byte av siktmetod slog exempelrobotarna men förlorade stort mot min egen version 5.
 
 ## Så här kör man
 
