@@ -47,6 +47,7 @@ Roboten testades efter varje ändring mot Robocodes exempelrobotar (800 × 600, 
 | – | Test: sikte som följer fiendens sväng, men utan att byta siktmetod | SpinBot 97 %, men bara 8 % mot version 5. Bytet av siktmetod behövdes |
 | 6 | Sikte som följer fiendens sväng + byte av siktmetod, noggrannare skottvillkor, `powerToKill` | SpinBot 96 %, Crazy 96 %, MyFirstRobot 95 %, Walls 96 %, TrackFire 87 %. 50 % mot version 5 (100 rundor) |
 | 7 | Radarn snurrar medan kanonen är varm och låser före skottet | Match med sex robotar (100 rundor): 31 % och 51 vinster, version 6 fick 27 % och 35 vinster. Lag mot lag: lika (49 %) |
+| – | Test: glida längs väggen i stället för att köra mot mitten | Ingen skillnad mot version 7: 49 % en mot en och 52 % lag mot lag (200 rundor). Togs bort, eftersom koden blev längre utan att roboten blev bättre |
 
 **Vad jag lärde mig**
 
