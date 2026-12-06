@@ -56,9 +56,55 @@ public class Ali extends TeamRobot {
         }
         moveAround(e.getBearing());
 
-        // Vrid kanonen kortaste vägen mot fienden och skjut.
-        setTurnGunRightRadians(Utils.normalRelativeAngle(enemyAngle - getGunHeadingRadians()));
-        setFire(1);
+        double power = choosePower(e.getDistance());
+        double aimAngle = predictAimAngle(e, enemyAngle, power);
+
+        // Vrid kanonen kortaste vägen mot den förutsagda punkten.
+        setTurnGunRightRadians(Utils.normalRelativeAngle(aimAngle - getGunHeadingRadians()));
+
+        // Skjut bara när kanonen är sval och nästan riktad rätt.
+        if (getGunHeat() == 0 && Math.abs(getGunTurnRemaining()) < 10) {
+            setFire(power);
+        }
+    }
+
+    // Skottstyrka beror på avståndet: nära = starkt skott, långt bort = svagt men snabbt.
+    // Med lite egen energi sparar vi energi och skjuter svagt.
+    private double choosePower(double distance) {
+        double power;
+        if (distance < 150) {
+            power = 3;
+        } else if (distance < 400) {
+            power = 2;
+        } else {
+            power = 1;
+        }
+        if (getEnergy() < 15) {
+            power = Math.min(power, 1);
+        }
+        return power;
+    }
+
+    // Förutsäger var fienden kommer att vara när kulan når fram,
+    // om fienden fortsätter rakt fram i samma fart.
+    private double predictAimAngle(ScannedRobotEvent e, double enemyAngle, double power) {
+        double bulletSpeed = 20 - 3 * power;
+        double enemyX = getX() + e.getDistance() * Math.sin(enemyAngle);
+        double enemyY = getY() + e.getDistance() * Math.cos(enemyAngle);
+        double heading = e.getHeadingRadians();
+        double velocity = e.getVelocity();
+
+        // Flytta fienden ett steg i taget tills kulan hinner ikapp.
+        int time = 0;
+        while (time * bulletSpeed < Math.hypot(enemyX - getX(), enemyY - getY())) {
+            time++;
+            enemyX += Math.sin(heading) * velocity;
+            enemyY += Math.cos(heading) * velocity;
+            // Fienden kan inte åka genom väggen.
+            enemyX = Math.max(18, Math.min(getBattleFieldWidth() - 18, enemyX));
+            enemyY = Math.max(18, Math.min(getBattleFieldHeight() - 18, enemyY));
+        }
+        return Math.atan2(enemyX - getX(), enemyY - getY());
     }
 
     // Radarlås: vrider radarn mot fienden och lite förbi (gånger 2),
