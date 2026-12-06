@@ -18,7 +18,6 @@ public class Shaima extends TeamRobot {
     private double enemyBearing = 0;
 
     public void run() {
-
         out.println("SHAIMA NEW VERSION");
 
         setAdjustGunForRobotTurn(true);
@@ -28,24 +27,20 @@ public class Shaima extends TeamRobot {
         while (true) {
 
             if (isNearWall()) {
-
-                if (!wallAvoiding) {
-                    wallAvoiding = true;
-                    avoidWall();
-                }
+                wallAvoiding = true;
+                avoidWall();
 
             } else {
-
                 wallAvoiding = false;
 
                 if (evasiveTicks > 0) {
                     setTurnRight(dodgeDirection * 45);
-                    setAhead(120);
+                    moveRobot(120);
                     evasiveTicks--;
 
                 } else {
                     setTurnRight(enemyBearing + 90);
-                    setAhead(150);
+                    moveRobot(150);
                 }
             }
 
@@ -94,10 +89,7 @@ public class Shaima extends TeamRobot {
         if (getEnergy() > 0.5 && Math.abs(gunError) < 8) {
             setFire(firePower);
         }
-        setTurnRight(
-                Utils.normalRelativeAngleDegrees(event.getBearing() + 90)
-        );
-        setAhead(150);
+
     }
 
     public boolean isNearWall() {
@@ -179,5 +171,7 @@ public class Shaima extends TeamRobot {
                 dodgeDirection = 1;
             }
         }
+    }public void moveRobot(double distance) {
+        setAhead(distance);
     }
 }
