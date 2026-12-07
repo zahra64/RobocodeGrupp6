@@ -4,7 +4,7 @@ import robocode.*;
 
 public class ZahrasRobot extends TeamRobot {
 
-    // hur nära en vägg (i pixlar) som räknas som "nära"
+    // hur nära en vägg(i pixlar) som räknas som "nära"
     private static final double WALL_MARGIN = 60;
 
     //minne: 1 = framåt och -1 = bakåt
@@ -16,17 +16,23 @@ public class ZahrasRobot extends TeamRobot {
     public void run() {
         while (true) {
             move();
-            turnGunRight(360);
+            // kort svepp med kanonen, så att vi inte står still för länge
+            turnGunRight(90);
         }
     }
 
     @Override
     public void onScannedRobot(ScannedRobotEvent e) {
-        // skjut aldrig på en lagkamrat
+        //skjut aldrig på en lagkamrat
         if (isTeammate(e.getName())) {
             return;
         }
+        //sikta rakt på fienden innan vi skjuter, så att vi träffar oftare
+        aimAt(e.getBearing());
         fire(choosePower(e.getDistance()));
+        strafe(e.getBearing());
+        // leta direkt efter samma fiende igen
+        scan();
     }
 
     @Override
@@ -53,15 +59,29 @@ public class ZahrasRobot extends TeamRobot {
         ahead(100);
     }
 
-    //kör ett steg, men vänder först om vi är nära en vägg
+    // kör ett steg men vänder först om vi är nära en vägg
     private void move() {
         if (isNearWall()) {
             turnTowardCenter();
+        } else {
+            // sväng lite varje steg så att vi rör oss över hela planen
+            turnRight(30);
         }
         ahead(moveDistance() * moveDirection);
     }
 
-    // sant om roboten är nära någon vägg
+    //kör i sidled mot fienden(90 grader), då är vi svårare att träffa
+    private void strafe(double enemyBearing) {
+        if (isNearWall()) {
+            turnTowardCenter();
+            ahead(100);
+            return;
+        }
+        turnRight(normalizeAngle(enemyBearing + 90));
+        ahead(80 * moveDirection);
+    }
+
+    //sant om roboten är nära någon vägg
     private boolean isNearWall() {
         return getX() < WALL_MARGIN
                 || getY() < WALL_MARGIN
@@ -69,7 +89,7 @@ public class ZahrasRobot extends TeamRobot {
                 || getY() > getBattleFieldHeight() - WALL_MARGIN;
     }
 
-    //nära fiende = starkt skott,långt bort =svagt skott, lite energi = spara energi
+    //nära fiende= starkt skott, långt bort = svagt skott, lite energi = spara energi
     private double choosePower(double distance) {
         if (getEnergy() < 20) {
             return 1;
@@ -83,7 +103,7 @@ public class ZahrasRobot extends TeamRobot {
         return 1;
     }
 
-    // efter många träffar kör vi längre,så att vi blir svårare att träffa
+    //efter många träffar kör vi längre, så att vi blir svårare att träffa
     private double moveDistance() {
         if (timesHit > 3) {
             return 200;
@@ -95,13 +115,13 @@ public class ZahrasRobot extends TeamRobot {
         moveDirection = -moveDirection;
     }
 
-    //vrider kanonen mot en robot,bearing är vinkeln från vår kropp
+    //vrider kanonenn mot en robot,bearing är vinkeln från vår kropp
     private void aimAt(double bearing) {
         double angle = getHeading() + bearing - getGunHeading();
         turnGunRight(normalizeAngle(angle));
     }
 
-    // vrider kroppen mot mitten av planen
+    //vrider kroppen mot mitten av planen
     private void turnTowardCenter() {
         double centerX = getBattleFieldWidth() / 2;
         double centerY = getBattleFieldHeight() / 2;
@@ -110,7 +130,7 @@ public class ZahrasRobot extends TeamRobot {
         moveDirection = 1;
     }
 
-    //gör om vinkeln till -180 till 180, så att vi alltid vrider den kortaste vägen
+    //gör om vinkeln till -180 till 180,så att vi allltid vrider den kortaste vägen
     private double normalizeAngle(double angle) {
         while (angle > 180) {
             angle -= 360;
