@@ -19,5 +19,5 @@ Den väljer skottstyrka beroende på avståndet och sin egen energi. Den undvike
 Den känner igen sina lagkamrater och skjuter aldrig på dem.
 
 
-### <Markus> – 
-Roll: ...
+### Markos - MarkosBot.java
+Roll: Roboten rör sig och undviker väggar. Den letar efter fiender med sin radar och väljer skottstyrka beroende på avståndet. Den känner igen sina lagkamrater och skjuter aldrig på dem. När den blir träffad av kulor eller kolliderar med andra robotar ändrar den sitt beteende. Den kommer också ihåg hur många gånger den har blivit träffad och anpassar sin skottstyrka.
