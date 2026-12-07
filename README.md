@@ -11,7 +11,7 @@
 Roll: ...
 
 ### Zahra – ZahrasRobot.java
-Roll: Rör sig mycket och byter riktning när den blir träffad. Skjuter hårt när fienden är nära och sparar energi när den själv har lite energi.
+Roll: Rör sig över hela planen och byter riktning när den blir träffad. siktar på fienden innan den skjuter och kör sedan i sidled så att den blir svårare att träffa.Skjuter hårt när fienden är nära och sparar energi när den själv har lite energi.
 
 ### Shaima – Shaima.java 
 Roll: Roboten letar efter fiender med sin radar och försöker träffa dem genom att förutse deras rörelser.
