@@ -88,6 +88,11 @@ public class Shaima extends TeamRobot {
 
         if (getEnergy() > 0.5 && Math.abs(gunError) < 8) {
             setFire(firePower);
+
+            // This method detects enemy robots and ignores teammates.
+           // It predicts the enemy's position based on its direction and speed.
+           // The robot aims at the predicted position and fires when the gun is aligned.
+            // Predict the enemy's future position based on its heading and speed.
         }
 
     }
@@ -175,3 +180,4 @@ public class Shaima extends TeamRobot {
         setAhead(distance);
     }
 }
+
